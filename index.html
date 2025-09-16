@@ -1,0 +1,205 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comparative Adjectives Quiz</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Comic Neue', cursive;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #a1c4fd, #ffb1c1);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+        }
+        .question {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 18px;
+            width: 80%;
+            max-width: 300px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+        input[type="text"]:focus {
+            border-color: #ff6f61;
+            box-shadow: 0 0 8px rgba(255, 111, 97, 0.5);
+            outline: none;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 18px;
+            margin: 10px;
+            cursor: pointer;
+            background-color: #ff6f61;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+        #result.correct {
+            color: #28a745;
+        }
+        #result.incorrect {
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Comparative Adjectives Quiz</h1>
+        <div id="question" class="question"></div>
+        <input type="text" id="userAnswer" placeholder="Type your answer">
+        <div>
+            <button id="submitBtn" onclick="checkAnswer()">Submit 🚀</button>
+            <button id="nextBtn" onclick="nextQuestion()" disabled>Next 🔄</button>
+        </div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const questions = [
+            { question: "1. The dog is ______________ (big) than the cat.", answer: "bigger" },
+            { question: "2. My dad is ______________ (tall) than my mom.", answer: "taller" },
+            { question: "3. This book is ______________ (interesting) than that one.", answer: "more interesting" },
+            { question: "4. The girl is ______________ (happy) than the boy.", answer: "happier" },
+            { question: "5. The car is ______________ (fast) than the bike.", answer: "faster" },
+            { question: "6. The math test was ______________ (difficult) than the art test.", answer: "more difficult" },
+            { question: "7. Today is ______________ (hot) than yesterday.", answer: "hotter" },
+            { question: "8. I am ______________ (tired) than you.", answer: "more tired" },
+            { question: "9. This test is ______________ (easy) than that one.", answer: "easier" },
+            { question: "10. The apple is ______________ (large) than the grape.", answer: "larger" },
+            { question: "11. My bag is ______________ (heavy) than your bag.", answer: "heavier" },
+            { question: "12. She walks ______________ (carefully) than he does.", answer: "more carefully" },
+            { question: "13. He is ______________ (young) than me.", answer: "younger" },
+            { question: "14. Your dress is ______________ (nice) than hers.", answer: "nicer" },
+            { question: "15. The movie was ______________ (boring) than the book.", answer: "more boring" },
+            { question: "16. I wake up ______________ (early) than my sister.", answer: "earlier" },
+            { question: "17. The river is ______________ (wide) than the stream.", answer: "wider" },
+            { question: "18. The red car is ______________ (expensive) than the blue car.", answer: "more expensive" },
+            { question: "19. He runs ______________ (quickly) than the dog.", answer: "more quickly" },
+            { question: "20. This book is ______________ (important) than the game.", answer: "more important" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            document.getElementById('question').textContent = questions[currentQuestion].question;
+            document.getElementById('userAnswer').value = '';
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('nextBtn').disabled = true;
+            document.getElementById('result').textContent = '';
+            document.getElementById('result').className = '';
+        }
+
+        function checkAnswer() {
+            const userAnswer = document.getElementById('userAnswer').value.trim().toLowerCase();
+            const correctAnswer = questions[currentQuestion].answer.toLowerCase();
+            const resultElement = document.getElementById('result');
+            if (userAnswer === correctAnswer) {
+                score++;
+                resultElement.textContent = 'Correct! 😊';
+                resultElement.className = 'correct';
+            } else {
+                resultElement.textContent = `Incorrect. The correct answer is "${questions[currentQuestion].answer}". ❌`;
+                resultElement.className = 'incorrect';
+            }
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('nextBtn').disabled = false;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('question').textContent = 'Quiz Completed!';
+                document.getElementById('userAnswer').style.display = 'none';
+                document.getElementById('submitBtn').style.display = 'none';
+                document.getElementById('nextBtn').style.display = 'none';
+                document.getElementById('result').textContent = `You got ${score} out of 20 correct! 🎉`;
+                document.getElementById('result').className = '';
+            }
+        }
+
+        // Load the first question
+        loadQuestion();
+    </script>
+</body>
+</html>
